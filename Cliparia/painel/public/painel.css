@@ -37,6 +37,8 @@ p { margin: .35rem 0 0; color: var(--muted); }
 .notice[data-error="true"], .danger { color: #ffb7ac; }
 .batch-status { margin: -.6rem 0 .75rem; }
 .batch-status a { color: var(--accent); margin-left: .45rem; }
+.notification-settings { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: center; margin: .8rem 0; }
+.notification-settings p { margin: 0; font-size: .92rem; }
 nav, .filters, .actions, .destinations, .meta { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
 nav { border-bottom: 1px solid var(--line); margin-bottom: .9rem; padding-bottom: .55rem; }
 .tab { background: transparent; border-color: transparent; }

@@ -1,0 +1,10 @@
+{
+  "name": "Cliparia · Painel",
+  "short_name": "Cliparia",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#111314",
+  "background_color": "#111314",
+  "icons": [{"src": "/cliparia-icon.png", "sizes": "1024x1024", "type": "image/png"}]
+}

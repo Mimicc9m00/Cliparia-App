@@ -6,8 +6,11 @@
  <meta name="color-scheme" content="dark">
  <title>Cliparia · Painel</title>
  <link rel="icon" href="/cliparia-icon.png" type="image/png">
+ <link rel="apple-touch-icon" href="/cliparia-icon.png">
+ <link rel="manifest" href="/painel.webmanifest">
  <link rel="stylesheet" href="/painel.css">
  <script src="/painel.js" defer></script>
+ <script src="/notifications.js" defer></script>
 </head>
 <body>
  <header class="bar"><strong><img src="/cliparia-icon.png" width="27" height="27" alt=""> Cliparia</strong><button id="refresh" type="button">Atualizar</button></header>
@@ -15,6 +18,10 @@
   <h1 id="view-title">Fila de postagem</h1>
   <p class="batch-status"><span id="batch-status" role="status">Consultando o lote</span> <a id="batch-link" target="_blank" rel="noopener noreferrer" hidden>Ver lote</a></p>
   <p id="drive-status" class="danger" role="status" hidden></p>
+  <div class="notification-settings">
+   <button id="drive-notifications" type="button" disabled>Ativar aviso de renovação</button>
+   <p id="notification-status" role="status">Aviso por dispositivo quando faltarem até 24 horas para renovar o Drive.</p>
+  </div>
   <nav aria-label="Seções do Cliparia">
    <button id="queue" class="tab" type="button" aria-controls="posting-panel" aria-pressed="true">Na fila <span id="queued-count"></span></button>
    <button id="overdue" class="tab" type="button" aria-controls="posting-panel" aria-pressed="false">Pendentes <span id="overdue-count"></span></button>

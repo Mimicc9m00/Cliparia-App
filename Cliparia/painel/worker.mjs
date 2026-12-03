@@ -1,3 +1,5 @@
+import {pushEndpoint,pushKeys,sendPush} from './push.mjs';
+
 const platforms=['youtube','instagram','facebook','tiktok'];
 const maxSnapshot=1_800_000;
 const headers={
@@ -56,14 +58,50 @@ async function body(request,max){
 }
 
 export class ClipariaPanel{
- constructor(ctx){
+ constructor(ctx,env){
   this.storage=ctx.storage;
   this.sql=ctx.storage.sql;
+  this.keys=pushKeys(env);
   this.sql.exec('CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS commands (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, payload TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, warned TEXT)');
+ }
+ async notifyDriveExpiry(){
+  if(!this.keys)return;
+  const drive=await this.storage.get('cloud-drive');
+  if(drive?.issue!=='expiring')return;
+  const rows=this.sql.exec('SELECT endpoint FROM push_subscriptions WHERE warned IS NULL OR warned != ?',drive.fingerprint).toArray();
+  await Promise.all(rows.map(async ({endpoint})=>{
+   try{
+    const outcome=await sendPush(endpoint,this.keys);
+    if(outcome==='sent')this.sql.exec('UPDATE push_subscriptions SET warned=? WHERE endpoint=?',drive.fingerprint,endpoint);
+    if(outcome==='expired')this.sql.exec('DELETE FROM push_subscriptions WHERE endpoint=?',endpoint);
+   }catch{/* O próximo cron tenta novamente. */ }
+  }));
+ }
+ async notifications(request){
+  if(request.method==='GET')return json({publicKey:this.keys?.publicKey||null});
+  const value=await body(request,2600);
+  const endpoint=pushEndpoint(value?.endpoint);
+  if(!endpoint||!['subscribe','unsubscribe'].includes(value?.action))return json({error:'Inscrição inválida.'},400);
+  if(value.action==='unsubscribe'){
+   this.sql.exec('DELETE FROM push_subscriptions WHERE endpoint=?',endpoint);
+   return json({ok:true});
+  }
+  if(!this.keys)return json({error:'Notificações indisponíveis.'},503);
+  if(!this.sql.exec('SELECT 1 FROM push_subscriptions WHERE endpoint=?',endpoint).toArray().length){
+   if(this.sql.exec('SELECT COUNT(*) AS count FROM push_subscriptions').one().count>=10)return json({error:'Limite de dispositivos atingido.'},409);
+   this.sql.exec('INSERT INTO push_subscriptions (endpoint) VALUES (?)',endpoint);
+  }
+  return json({ok:true});
  }
  async fetch(request){
   const pathname=new URL(request.url).pathname;
+  if(pathname==='/internal/drive-reminder'){
+   await this.notifyDriveExpiry();
+   return json({ok:true});
+  }
+  if(pathname==='/api/notifications')return this.notifications(request);
   if(pathname==='/api/state'){
    const stored=this.sql.exec('SELECT payload FROM snapshots WHERE id=1').toArray()[0];
    const pending=this.sql.exec('SELECT COUNT(*) AS count FROM commands WHERE done=0').one().count;
@@ -166,13 +204,18 @@ async function dispatchScheduled(event,env){
 
 export default {
  async scheduled(event,env){
-  const outcome=await dispatchScheduled(event,env);
-  console.log('Agendamento do Cliparia: '+outcome+'.');
+  const reminders=env.PANEL?.get(env.PANEL.idFromName('queue')).fetch('https://internal.cliparia/internal/drive-reminder')
+   .catch(()=>console.warn('Aviso de renovação do Drive será tentado no próximo cron.'));
+  try{
+   const outcome=await dispatchScheduled(event,env);
+   console.log('Agendamento do Cliparia: '+outcome+'.');
+  }finally{await reminders;}
  },
  async fetch(request,env){
   const url=new URL(request.url);
   const route=url.pathname;
   const authorization=request.headers.get('Authorization');
+  if(route.startsWith('/internal/'))return json({error:'Página indisponível.'},404);
   if(route.startsWith('/bridge/')){
    const allowed=route==='/bridge/commands'&&request.method==='GET'||route==='/bridge/snapshot'&&request.method==='POST'||
     route==='/bridge/drive'&&['GET','POST'].includes(request.method);
@@ -183,11 +226,11 @@ export default {
    if(!await credentialsEqual('Basic '+btoa('cliparia:'+env.PANEL_PASSWORD),authorization)){
     return new Response('Entre com o usuário cliparia e a senha do painel.',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="Cliparia", charset="UTF-8"'}});
    }
-   if(route==='/api/commands'&&request.method==='POST'){
+   if(['/api/commands','/api/notifications'].includes(route)&&request.method==='POST'){
     if(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Origem inválida.'},403);
    }else if(request.method!=='GET'&&request.method!=='HEAD')return json({error:'Método inválido.'},405);
    else if(route==='/api/batch')return batchStatus(url,env);
-   else if(route.startsWith('/api/')&&route!=='/api/state')return json({error:'Página indisponível.'},404);
+   else if(route.startsWith('/api/')&&!['/api/state','/api/notifications'].includes(route))return json({error:'Página indisponível.'},404);
    else if(!route.startsWith('/api/')){
     const response=await env.ASSETS.fetch(request);
     const privateHeaders=new Headers(response.headers);
