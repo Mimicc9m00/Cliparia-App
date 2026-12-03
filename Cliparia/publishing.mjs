@@ -105,7 +105,7 @@ function publishedLink(platform,post){
  }
  return '';
 }
-export function createPublicationMemory(file,{now=Date.now,fixedHours=false}={}){
+export function createPublicationMemory(file,{now=Date.now,fixedHours=false,pauseInstagram=false}={}){
  const data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{nextAt:0,slot:null,records:{}};
  data.intervalMinutes??=publicationInterval/60_000;
  data.automatic??={enabled:false,configs:{}};
@@ -194,7 +194,7 @@ export function createPublicationMemory(file,{now=Date.now,fixedHours=false}={})
   tiktokOnlyRemaining(job,clip){
    if(!fixedPosting||!clip.posting?.targets.includes('tiktok'))return false;
    if(fixedPosting.slotAt===postingHour(now(),-1)&&data.slot===publicationKey(job,clip))return false;
-   const otherTargets=clip.posting.targets.filter(p=>p!=='tiktok'&&automaticPlatforms.includes(p));
+   const otherTargets=clip.posting.targets.filter(p=>p!=='tiktok'&&!(pauseInstagram&&p==='instagram')&&automaticPlatforms.includes(p));
    return otherTargets.length>0&&otherTargets.every(p=>publishedOn(job,clip,p));
   },
   readyToSend(post){return !post||retryPending(post)&&(!post.retryAt||now()>=post.retryAt);},

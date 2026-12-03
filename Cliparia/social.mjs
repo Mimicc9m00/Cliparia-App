@@ -53,8 +53,10 @@ export async function connectInstagram(id,token,appId='',appSecret='',pageId='')
  }
  save();
 }
-export function instagramAvailable(){return !!vault.instagram?.token&&!vault.instagram.needsReconnect;}
+export const instagramPaused=()=>process.env.CLIPARIA_PAUSE_INSTAGRAM==='true';
+export function instagramAvailable(){return !instagramPaused()&&!!vault.instagram?.token&&!vault.instagram.needsReconnect;}
 export function assertInstagramReady(){
+ if(instagramPaused())throw Error('Os envios ao Instagram estão pausados.');
  if(!vault.instagram?.token)throw Error('Conecte o Instagram em Contas.');
  if(vault.instagram.needsReconnect)throw vault.instagram.reconnectReason==='instagram_account_access_denied'?instagram.accountAccessDenied():instagram.invalidToken();
 }
@@ -62,7 +64,7 @@ export const instagramReconnectRequired=instagram.instagramReconnectRequired;
 export const checkInstagram=()=>withInstagram(instagram.profile,true);
 async function withInstagram(action,verify=false){
  const stored=vault.instagram;
- if(!verify||!stored?.token)assertInstagramReady();
+ if(instagramPaused()||!verify||!stored?.token)assertInstagramReady();
  const credentials=stored.pageToken?{...stored,token:stored.pageToken}:stored;
  try{
   const result=await action(credentials);

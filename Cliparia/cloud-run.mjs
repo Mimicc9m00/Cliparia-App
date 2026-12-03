@@ -45,8 +45,10 @@ try{
   await syncPanel();
   console.log('Painel atualizado a partir do estado criptografado do Drive.');
  }else{
+ let instagramPaused=false;
  if(panelEnabled){
-  const {commands}=await panelRequest('commands');
+  const {commands,instagramPaused:paused}=await panelRequest('commands');
+  instagramPaused=paused===true;
   if(!Array.isArray(commands)||commands.length>5)throw Error('O painel remoto enviou uma lista inválida.');
   if(commands.length)fs.writeFileSync(path.join(dir,'panel-commands.json'),JSON.stringify(commands));
  }
@@ -56,7 +58,8 @@ try{
  await cloudDrive.remember();
  const app=fileURLToPath(new URL('./app.mjs',import.meta.url));
  const outcome=await new Promise((resolve,reject)=>{
-  const child=spawn(process.execPath,[app],{env:{...process.env,CLIPARIA_DATA:dir,CLIPARIA_CLOUD_BATCH:'1',CLIPARIA_BIND:'127.0.0.1',CLIPARIA_PUBLIC_URL:''},stdio:'ignore'});
+  const child=spawn(process.execPath,[app],{env:{...process.env,CLIPARIA_DATA:dir,CLIPARIA_CLOUD_BATCH:'1',CLIPARIA_BIND:'127.0.0.1',CLIPARIA_PUBLIC_URL:'',
+   CLIPARIA_PAUSE_INSTAGRAM:instagramPaused?'true':''},stdio:'ignore'});
   child.once('error',reject);
   child.once('exit',resolve);
  });

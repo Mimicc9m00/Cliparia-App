@@ -169,6 +169,14 @@ test('o navegador vê o aviso do Drive e só o lote acessa a autorização cript
  assert.deepEqual(await (await request('/api/state',{headers:browser})).json(),{snapshot:null,pending:0});
 });
 
+test('a pausa do Instagram é informada ao navegador e ao lote mesmo sem acesso ao Drive',async()=>{
+ const storage={get:async()=>undefined,sql:{exec:()=>({toArray:()=>[],one:()=>({count:0})})}};
+ const panel=new ClipariaPanel({storage},{CLIPARIA_PAUSE_INSTAGRAM:'true'});
+ const read=async route=>(await panel.fetch(new Request('https://panel.example'+route))).json();
+ assert.deepEqual(await read('/api/state'),{snapshot:null,pending:0,instagramPaused:true});
+ assert.deepEqual(await read('/bridge/commands'),{commands:[],instagramPaused:true});
+});
+
 test('o cron do painel dispara o GitHub apenas quando não existe outro lote recente',async t=>{
  const scheduledTime=Date.now();
  const env={GITHUB_REPOSITORY:'owner/cliparia',GITHUB_DISPATCH_TOKEN:'teste'};

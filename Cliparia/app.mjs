@@ -36,7 +36,7 @@ social.openVault(dir);
 const history=openJobHistory(path.join(dir,'lives.json'));
 const {jobs}=history;
 const generationHistory=createGenerationHistory(path.join(dir,'cortes-gerados.json'),jobs);
-const publicationMemory=createPublicationMemory(path.join(dir,'publicacoes.json'),{fixedHours:cloudBatch});
+const publicationMemory=createPublicationMemory(path.join(dir,'publicacoes.json'),{fixedHours:cloudBatch,pauseInstagram:social.instagramPaused()});
 publicationMemory.remember(jobs);
 function save(){publicationMemory.remember(jobs);history.save();}
 async function checkpointCloudBatch(){
@@ -726,7 +726,8 @@ async function publish(job,clip,file,p,b,canStart){
  else void sync(job,clip);
 }
 const autoTick=createAutoPublisher({jobs,memory:publicationMemory,editing,send:publish,save,
- platformAvailable:(platform,config)=>platform==='tiktok'?tiktokInboxAvailable(social.accounts().tiktok,config):social.accounts()[platform].connected,
+ platformAvailable:(platform,config)=>platform==='instagram'?social.instagramAvailable():
+  platform==='tiktok'?tiktokInboxAvailable(social.accounts().tiktok,config):social.accounts()[platform].connected,
  clipAvailable,
  verifyYouTube:verifyYouTubeQueue,
  fields:(platform,config,job,clip)=>({...automaticFields(platform,config,job,clip),...(platform==='youtube'?{youtubeMarker:youtubeMarker(job,clip)}:{})}),

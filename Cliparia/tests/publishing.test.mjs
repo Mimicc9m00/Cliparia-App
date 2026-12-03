@@ -160,6 +160,20 @@ test('às 16h a tentativa pendente do TikTok deixa a vaga livre para um corte no
  assert.equal(memory.status().nextAt,Date.parse('2026-11-25T03:00:00Z'));
 });
 
+test('a pausa do Instagram preserva a fila e permite que o TikTok continue o envio anterior',async t=>{
+ const {file}=await setup(t),now=()=>Date.parse('2026-12-03T19:00:00Z');
+ const original=createPublicationMemory(file,{fixedHours:true,now});
+ const row=clip(60),j=job('pausa-instagram',[row]);
+ selectClips(original,[row],['youtube','instagram','tiktok']);
+ row.posts.youtube={state:'Publicado',id:'video-youtube'};
+ original.remember([j]);
+ assert.equal(original.tiktokOnlyRemaining(j,row),false);
+ const paused=createPublicationMemory(file,{fixedHours:true,now,pauseInstagram:true});
+ assert.equal(paused.tiktokOnlyRemaining(j,row),true);
+ assert.ok(paused.automaticSettings().configs.instagram);
+ assert.deepEqual(row.posting.targets,['youtube','instagram','tiktok']);
+});
+
 test('reinicia os 15 minutos a partir do clique e preserva envios já confirmados',async t=>{
  const env=await setup(t),memory=env.open(),first=clip(0),next=clip(60),j=job('reset',[first,next]);
  memory.reserve(j,first,'youtube');

@@ -62,6 +62,7 @@ export class ClipariaPanel{
   this.storage=ctx.storage;
   this.sql=ctx.storage.sql;
   this.keys=pushKeys(env);
+  this.instagramPaused=env?.CLIPARIA_PAUSE_INSTAGRAM==='true';
   this.sql.exec('CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS commands (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, payload TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, warned TEXT)');
@@ -106,7 +107,8 @@ export class ClipariaPanel{
    const stored=this.sql.exec('SELECT payload FROM snapshots WHERE id=1').toArray()[0];
    const pending=this.sql.exec('SELECT COUNT(*) AS count FROM commands WHERE done=0').one().count;
    const driveIssue=(await this.storage.get('cloud-drive'))?.issue;
-   return json({snapshot:stored?JSON.parse(stored.payload):null,pending,...(driveIssue?{driveIssue}:{})});
+   return json({snapshot:stored?JSON.parse(stored.payload):null,pending,...(driveIssue?{driveIssue}:{}),
+    ...(this.instagramPaused?{instagramPaused:true}:{})});
   }
   if(pathname==='/api/commands'){
    const command=commandFrom(await body(request,4096));
@@ -118,7 +120,7 @@ export class ClipariaPanel{
   }
   if(pathname==='/bridge/commands'){
    const commands=this.sql.exec('SELECT payload FROM commands WHERE done=0 ORDER BY seq LIMIT 5').toArray().map(row=>JSON.parse(row.payload));
-   return json({commands});
+   return json({commands,...(this.instagramPaused?{instagramPaused:true}:{})});
   }
   if(pathname==='/bridge/drive'){
    if(request.method==='GET')return json((await this.storage.get('cloud-drive'))??null);

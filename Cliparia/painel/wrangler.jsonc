@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-21",
   "workers_dev": true,
   "preview_urls": false,
-  "vars": { "GITHUB_REPOSITORY": "Mimicc9m00/Cliparia-App" },
+  "vars": { "GITHUB_REPOSITORY": "Mimicc9m00/Cliparia-App", "CLIPARIA_PAUSE_INSTAGRAM": "true" },
   "triggers": { "crons": ["*/15 * * * *"] },
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "PANEL", "class_name": "ClipariaPanel" }] },
