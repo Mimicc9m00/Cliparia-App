@@ -25,7 +25,8 @@ button:hover, .link:hover { border-color: var(--accent); }
 button:disabled { cursor: default; opacity: .48; }
 button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .bar { display: flex; align-items: center; justify-content: space-between; padding: .75rem max(1.25rem, calc((100% - 60rem)/2)); border-bottom: 1px solid var(--line); }
-.bar strong { color: var(--accent); font-size: 1.45rem; letter-spacing: -.05em; }
+.bar strong { display:flex; align-items:center; gap:.45rem; color: var(--accent); font-size: 1.45rem; letter-spacing: -.05em; }
+.bar strong img { border-radius:.35rem; }
 main { max-width: 62.5rem; padding: clamp(1.2rem, 5vw, 3rem) 1.25rem 4rem; margin: auto; }
 h1 { font-size: clamp(2.1rem, 6vw, 4.3rem); line-height: 1.05; letter-spacing: -.065em; margin: 0 0 1.35rem; }
 .summary, article { background: var(--panel); border: 1px solid var(--line); border-radius: .85rem; padding: 1rem; }

@@ -140,7 +140,7 @@ function cancelJob(id){
 }
 
 let starting=false,previewing=false;
-const assets={'/':['index.html','text/html'],'/ui.js':['ui.js','text/javascript'],'/style.css':['style.css','text/css']};
+const assets={'/':['index.html','text/html'],'/ui.js':['ui.js','text/javascript'],'/style.css':['style.css','text/css'],'/cliparia-icon.png':['cliparia-icon.png','image/png']};
 const automationToken=process.env.CLIPARIA_AUTOMATION_TOKEN||'';
 const automationRoutes=['/api/automation/continuous','/api/automation/posting'];
 const automationDigest=value=>crypto.createHash('sha256').update(value).digest();
@@ -453,7 +453,7 @@ async function handle(req,res,mobile){
    }
    if(!Object.hasOwn(assets,route)){res.writeHead(404);return res.end();}
    const [name,mime]=assets[route];
-   res.setHeader('Content-Type',mime+'; charset=utf-8');res.setHeader('X-Frame-Options','DENY');res.setHeader('Cache-Control','no-cache');
+   res.setHeader('Content-Type',mime.startsWith('text/')?mime+'; charset=utf-8':mime);res.setHeader('X-Frame-Options','DENY');res.setHeader('Cache-Control','no-cache');
    const content=fs.readFileSync(path.join(here,'public',name));
    return res.end(mobile&&route==='/'?content.toString().replace('<body>','<body data-mobile="'+(mobile.remote?'remote':'local')+'">'):content);
   }

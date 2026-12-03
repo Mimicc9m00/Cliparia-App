@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="description" content="Instruções para instalar o Cliparia, gerar cortes e usar a fila.">
+ <meta name="theme-color" content="#111614">
+ <title>Guia de uso · Cliparia</title>
+ <link rel="icon" href="/cliparia-icon.png" type="image/png">
+ <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+ <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+ <header class="mast">
+  <div class="wrap">
+   <a class="brand" href="/"><img alt="" width="34" height="34" src="/cliparia-icon.png">Cliparia</a>
+   <nav aria-label="Navegação principal">
+    <a href="/">Início</a>
+    <a href="/guia" aria-current="page">Guia de uso</a>
+    <a href="/integracoes">Integrações</a>
+    <a href="/privacidade">Política de privacidade</a>
+    <a href="/termos">Termos de uso</a>
+   </nav>
+  </div>
+ </header>
+ <main id="conteudo" class="wrap page">
+  <h1>Guia de uso</h1><p class="lede">Instale o Estúdio, gere seus primeiros cortes e organize a fila de postagem.</p>
+<section id="instalacao">
+ <h2>Instalar no Windows</h2>
+ <ol><li>Instale Node.js 22 ou superior, yt-dlp e FFmpeg com FFprobe e suporte ao filtro Whisper.</li><li>Baixe o código, abra a pasta que contém <code>app.mjs</code> e execute <code>node app.mjs</code>.</li><li>Abra <a href="http://127.0.0.1:43871/">o Estúdio neste computador</a>. Vá a <strong>Contas</strong> para conectar o Google Drive. Use <strong>Instalar legendas locais</strong> se for gerar legendas.</li></ol>
+ <p><a href="https://github.com/Mimicc9m00/Cliparia-App/blob/main/Cliparia/LEIA-ME.md">Guia de instalação e configuração no GitHub</a></p>
+</section>
+<section id="estudio">
+ <h2>Gerar e revisar cortes</h2>
+ <ol><li>Cole no Estúdio o link de uma transmissão pública ou replay do YouTube, Twitch ou Kick que você tenha autorização para usar.</li><li>Escolha a configuração de corte. Depois de gerar, confira as falas, o trecho e o enquadramento. Ajuste o título e a descrição se necessário.</li><li>Escolha os cortes que deseja publicar. O Cliparia verifica o conteúdo quando adiciona o vídeo à fila.</li></ol>
+</section>
+<section id="continuo">
+ <h2>Acompanhar fontes no Contínuo</h2>
+ <p>Adicione um link compatível na aba <strong>Lives</strong> do painel online ou no modo <strong>Contínuo</strong> do Estúdio. Quando o acompanhamento estiver ativo, o Cliparia consulta as fontes e gera cortes por lotes. O painel permite pausar e retomar a geração.</p>
+ <p><a href="https://github.com/Mimicc9m00/Cliparia-App/blob/main/Cliparia/SERVIDOR.md">Configuração para execução na nuvem</a></p>
+</section>
+<section id="fila">
+ <h2>Organizar a fila</h2>
+ <p>Escolha os destinos de cada corte. O painel permite alterar a ordem, aleatorizar a fila e pausar a postagem automática. Os cartões mostram o estado de cada destino.</p>
+ <p>Quando um envio iniciado está pendente há pelo menos 48 horas, a aba <strong>Pendentes</strong> permite mover o arquivo para a lixeira do Drive, após confirmação.</p>
+ <p><a href="/integracoes">Ver como conectar as plataformas</a></p>
+</section>
+ </main>
+ <footer class="footer">
+  <div class="wrap">
+   <p>Cliparia · Estúdio de cortes</p>
+   <nav aria-label="Links legais"><a href="/privacidade">Política de privacidade</a><a href="/termos">Termos de uso</a></nav>
+  </div>
+ </footer>
+</body>
+</html>
