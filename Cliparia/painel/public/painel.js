@@ -1,7 +1,7 @@
 const titles={queue:'Fila de postagem',overdue:'Envios pendentes há 48 h ou mais',library:'Biblioteca de cortes',lives:'Lives e replays'};
 const views=Object.keys(titles);
 const ui=Object.fromEntries([...views,'refresh','automation','last-sync','toggle','notice','queued-count','overdue-count','library-count','search','shuffle','clips','more',
- 'view-title','posting-panel','posting-summary','posting-countdown','live-panel','live-form','live-status','toggle-generation','live-list','add-live','batch-status','batch-link','drive-status','instagram-status'].map(id=>[id,document.getElementById(id)]));
+ 'view-title','posting-panel','posting-summary','posting-countdown','live-panel','live-form','live-status','toggle-generation','live-list','add-live','batch-status','batch-link','drive-status','instagram-status','overdue-hint'].map(id=>[id,document.getElementById(id)]));
 const labels={youtube:'YouTube',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok · finalizar no celular'};
 const resultLabels={select:'Destinos atualizados',remove:'Corte removido da fila',up:'Ordem atualizada',down:'Ordem atualizada',shuffle:'Fila aleatorizada',enabled:'Postagem automática atualizada','add-live':'Fonte cadastrada no Contínuo','generation-enabled':'Geração de clipes atualizada','trash-video':'Vídeo movido para a lixeira do Drive','restore-video':'Vídeo restaurado no Drive'};
 const copyLabels={pending:'Aguardando transcrição do Drive',retry:'Transcrição será tentada novamente','no-speech':'Sem fala reconhecida',sensitive:'Texto pendente de revisão de conteúdo'};
@@ -142,6 +142,7 @@ function render(){
  ui['view-title'].textContent=titles[view];
  ui['posting-panel'].hidden=view==='lives';
  ui['posting-summary'].hidden=view==='overdue';
+ ui['overdue-hint'].hidden=view!=='overdue';
  ui['live-panel'].hidden=view!=='lives';
  renderCountdown();
  const generation=snapshot?.generation;

@@ -376,6 +376,20 @@ async function changeDriveTrash(b,trashed,fromCloudPanel=false){
   save();
  }finally{editing.delete(clip);}
 }
+async function trashOverdueClips(){
+ let moved=0,failed=0;
+ for(const job of jobs){
+  for(const [index,clip] of job.clips.entries()){
+   if(!publicationMemory.canAutoTrashPending(job,clip))continue;
+   try{
+    await changeDriveTrash({job:job.id,index,revision:clip.revision||0,consent:true},true);
+    moved++;
+   }catch{failed++;}
+  }
+ }
+ if(moved)await checkpointCloudBatch();
+ if(failed)console.warn('Cortes pendentes a verificar novamente no próximo lote: '+failed+'.');
+}
 async function postingAction(route,b){
  if(route==='/api/posting/check-youtube')return verifyYouTubeQueue(true);
  if(route==='/api/publications/check'){await tick();return {ok:true};}
@@ -781,6 +795,7 @@ server.listen(43871,process.env.CLIPARIA_BIND||'127.0.0.1',()=>{
     await checkpointCloudBatch();
    }
    await tick();
+   await trashOverdueClips();
    await autoTick();
    await continuous.tick({batch:true});
    await backfillRecoveredCopy(120_000);

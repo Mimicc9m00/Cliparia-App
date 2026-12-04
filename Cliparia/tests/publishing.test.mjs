@@ -174,6 +174,33 @@ test('a pausa do Instagram preserva a fila e permite que o TikTok continue o env
  assert.deepEqual(row.posting.targets,['youtube','instagram','tiktok']);
 });
 
+test('a lixeira automática aguarda três dias e preserva cortes restaurados ou sem confirmação de status',async t=>{
+ const {file}=await setup(t);
+ const startedAt=Date.parse('2026-12-01T12:00:00Z');
+ const hour=60*60_000;
+ let now=startedAt+48*hour;
+ const row=clip(0),j=job('pendente-lixeira',[row]);
+ row.posting={order:1,targets:['tiktok']};
+ row.posts.tiktok={state:'Abra a caixa de entrada do TikTok',id:'recibo',startedAt};
+ const memory=createPublicationMemory(file,{now:()=>now});
+ memory.remember([j]);
+ assert.equal(memory.canTrashPending(j,row),true);
+ assert.equal(memory.canAutoTrashPending(j,row),false);
+ now+=24*hour-1;
+ assert.equal(memory.canAutoTrashPending(j,row),false);
+ now++;
+ assert.equal(memory.canAutoTrashPending(j,row),true);
+ row.syncError='A plataforma não respondeu.';
+ assert.equal(memory.canAutoTrashPending(j,row),false);
+ delete row.syncError;
+ row.preserveDrive=true;
+ assert.equal(memory.canAutoTrashPending(j,row),false);
+ delete row.preserveDrive;
+ row.posts.tiktok.state='Publicado';
+ memory.remember([j]);
+ assert.equal(memory.canAutoTrashPending(j,row),false);
+});
+
 test('reinicia os 15 minutos a partir do clique e preserva envios já confirmados',async t=>{
  const env=await setup(t),memory=env.open(),first=clip(0),next=clip(60),j=job('reset',[first,next]);
  memory.reserve(j,first,'youtube');

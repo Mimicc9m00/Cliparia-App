@@ -8,6 +8,7 @@ const inboxRetryDelay=60*60_000;
 const hour=60*60_000;
 const fixedPostingWindow=30*60_000;
 const pendingTrashDelay=48*hour;
+const automaticTrashDelay=72*hour;
 const brasiliaHour=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
 
 function postingHour(now,direction){
@@ -83,7 +84,7 @@ export function publicationKey(job,clip){
 export function pendingPublication(post){
  return !!post?.id&&['Enviado','Em processamento','Abra a caixa de entrada do TikTok','Confirmação pendente'].includes(post.state);
 }
-export function canTrashPendingClip(job,clip,records,now=Date.now()){
+export function canTrashPendingClip(job,clip,records,now=Date.now(),delay=pendingTrashDelay){
  if(!clip.drive?.id||clip.drive.removed||clip.drive.trashed)return false;
  if(Object.values(clip.posts).some(post=>post?.state==='Enviando'))return false;
  const key=publicationKey(job,clip);
@@ -93,7 +94,7 @@ export function canTrashPendingClip(job,clip,records,now=Date.now()){
   const record=records?.[JSON.stringify([key,platform])];
   if(record?.state==='Publicado')return false;
   const startedAt=record?.id===post.id?record.startedAt:post.startedAt;
-  return Number.isSafeInteger(startedAt)&&startedAt>0&&now-startedAt>=pendingTrashDelay;
+  return Number.isSafeInteger(startedAt)&&startedAt>0&&now-startedAt>=delay;
  });
 }
 function publishedLink(platform,post){
@@ -179,6 +180,9 @@ export function createPublicationMemory(file,{now=Date.now,fixedHours=false,paus
    return result;
   },
   canTrashPending(job,clip){return canTrashPendingClip(job,clip,data.records,now());},
+  canAutoTrashPending(job,clip){
+   return !clip.preserveDrive&&!clip.syncError&&canTrashPendingClip(job,clip,data.records,now(),automaticTrashDelay);
+  },
   canSend(job,clip,scheduled=false){
    if(fixedPosting&&scheduled){
     const time=now(),current=postingHour(time,-1);
