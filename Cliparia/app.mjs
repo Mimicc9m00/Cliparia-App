@@ -30,13 +30,15 @@ import {cloudKey,collectCloudFiles,seal} from './cloud-state.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const dir=process.env.CLIPARIA_DATA||path.join(process.env.LOCALAPPDATA||os.homedir(),'Cliparia');
 const cloudBatch=process.env.CLIPARIA_CLOUD_BATCH==='1';
+const manualSlot=cloudBatch&&process.env.CLIPARIA_POST_ONE_NOW==='2026-12-04'?process.env.CLIPARIA_POST_ONE_NOW:undefined;
+const manualTargets=['youtube','facebook','tiktok'];
 fs.mkdirSync(dir,{recursive:true});
 if(!cloudBatch&&fs.existsSync(path.join(dir,'cloud-detached')))throw Error('Esta base foi transferida para o lote na nuvem. Use outra pasta de dados para evitar envios duplicados.');
 social.openVault(dir);
 const history=openJobHistory(path.join(dir,'lives.json'));
 const {jobs}=history;
 const generationHistory=createGenerationHistory(path.join(dir,'cortes-gerados.json'),jobs);
-const publicationMemory=createPublicationMemory(path.join(dir,'publicacoes.json'),{fixedHours:cloudBatch,pauseInstagram:social.instagramPaused()});
+const publicationMemory=createPublicationMemory(path.join(dir,'publicacoes.json'),{fixedHours:cloudBatch,pauseInstagram:social.instagramPaused(),manualSlot});
 publicationMemory.remember(jobs);
 function save(){publicationMemory.remember(jobs);history.save();}
 async function checkpointCloudBatch(){
@@ -726,8 +728,8 @@ async function publish(job,clip,file,p,b,canStart){
  else void sync(job,clip);
 }
 const autoTick=createAutoPublisher({jobs,memory:publicationMemory,editing,send:publish,save,
- platformAvailable:(platform,config)=>platform==='instagram'?social.instagramAvailable():
-  platform==='tiktok'?tiktokInboxAvailable(social.accounts().tiktok,config):social.accounts()[platform].connected,
+ platformAvailable:(platform,config)=>(!manualSlot||manualTargets.includes(platform))&&(platform==='instagram'?social.instagramAvailable():
+  platform==='tiktok'?tiktokInboxAvailable(social.accounts().tiktok,config):social.accounts()[platform].connected),
  clipAvailable,
  verifyYouTube:verifyYouTubeQueue,
  fields:(platform,config,job,clip)=>({...automaticFields(platform,config,job,clip),...(platform==='youtube'?{youtubeMarker:youtubeMarker(job,clip)}:{})}),
@@ -765,6 +767,19 @@ server.listen(43871,process.env.CLIPARIA_BIND||'127.0.0.1',()=>{
  if(cloudBatch){
   void (async()=>{
    if(!social.accounts().drive.connected)throw Error('Conecte o Google Drive antes de executar na nuvem.');
+   if(manualSlot){
+    const config=publicationMemory.automaticSettings().configs;
+    const row=publicationQueue(jobs).find(({job,clip})=>clipAvailable(job,clip)&&clip.safety?.status==='approved'&&
+     manualTargets.every(platform=>config[platform]&&clip.posting.targets.includes(platform)&&!clip.posts[platform]&&!publicationMemory.lookup(job,clip,platform))&&
+     clip.posting.tiktokInbox?.channel===config.tiktok?.channel&&clip.posting.tiktokInbox?.revision===(clip.revision||0));
+    if(row&&publicationMemory.claimManualCut(row.job,row.clip)){
+     await checkpointCloudBatch();
+     await autoTick();
+     if(row.clip.posts.tiktok?.id||row.clip.posts.facebook?.id)await sync(row.job,row.clip);
+     await checkpointCloudBatch();
+    }
+    return;
+   }
    if(process.env.CLIPARIA_CLOUD_COPY_ONLY==='true'){
     await backfillRecoveredCopy(10*60_000);
     return;

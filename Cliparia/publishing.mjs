@@ -105,7 +105,7 @@ function publishedLink(platform,post){
  }
  return '';
 }
-export function createPublicationMemory(file,{now=Date.now,fixedHours=false,pauseInstagram=false}={}){
+export function createPublicationMemory(file,{now=Date.now,fixedHours=false,pauseInstagram=false,manualSlot}={}){
  const data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{nextAt:0,slot:null,records:{}};
  data.intervalMinutes??=publicationInterval/60_000;
  data.automatic??={enabled:false,configs:{}};
@@ -179,7 +179,14 @@ export function createPublicationMemory(file,{now=Date.now,fixedHours=false,paus
    return result;
   },
   canTrashPending(job,clip){return canTrashPendingClip(job,clip,data.records,now());},
+  claimManualCut(job,clip){
+   if(!manualSlot||now()>=Date.parse("2026-12-04T16:00:00Z")||data.manualPosting?.operation===manualSlot)return false;
+   data.manualPosting={operation:manualSlot,key:publicationKey(job,clip)};
+   save();
+   return true;
+  },
   canSend(job,clip,scheduled=false){
+   if(manualSlot&&scheduled)return now()<Date.parse("2026-12-04T16:00:00Z")&&data.manualPosting?.operation===manualSlot&&data.manualPosting.key===publicationKey(job,clip);
    if(fixedPosting&&scheduled){
     const time=now(),current=postingHour(time,-1);
     return time<current+fixedPostingWindow&&fixedPosting.from<=current&&
@@ -220,7 +227,7 @@ export function createPublicationMemory(file,{now=Date.now,fixedHours=false,paus
    const inboxRetry=scheduled&&platform==='tiktok'&&clip.posts.tiktok?.reason===inboxLimit&&retryPending(clip.posts.tiktok);
    const finishingTikTok=fixed&&platform==='tiktok'&&this.tiktokOnlyRemaining(job,clip);
    if(timed&&!this.canSend(job,clip,scheduled))throw Error(fixed?'Aguarde o próximo horário de postagem.':'Aguarde o intervalo de '+data.intervalMinutes+' minutos da fila de postagem. Próximo envio a partir de '+new Date(data.nextAt).toLocaleString('pt-BR')+'.');
-   if(timed&&!inboxRetry&&!finishingTikTok){
+   if(timed&&!manualSlot&&!inboxRetry&&!finishingTikTok){
     if(data.slot!==key)delete data.manuallyRestarted;
     data.slot=key;
     if(fixed)fixed.slotAt=postingHour(now(),-1);
@@ -228,7 +235,7 @@ export function createPublicationMemory(file,{now=Date.now,fixedHours=false,paus
    }
    data.records[keyFor(job,clip,platform)]={state:'Enviando',startedAt:now()};
    save(); // Persist before contacting a platform, including uncertain outcomes.
-   return timed&&!inboxRetry&&!fixed;
+   return timed&&!manualSlot&&!inboxRetry&&!fixed;
   },
   finish(job,clip,scheduled=false){
    if(timedPublication(job,clip,scheduled)&&!data.manuallyRestarted&&data.slot===publicationKey(job,clip)){
